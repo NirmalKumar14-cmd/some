@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>THE VENI EMPIRE | ROYAL EDITION</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap');
+        :root {
+            --royal-gold: linear-gradient(135deg, #8a642a 0%, #fcf6ba 50%, #5d491f 100%);
+            --deep-red: radial-gradient(circle at center, #1a0102 0%, #000 100%);
+            --glow: 0 0 20px rgba(191, 149, 63, 0.5);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            background: #000; color: #fff; font-family: 'Poppins', sans-serif; 
+            overflow: hidden; display: flex; justify-content: center; align-items: center;
+        }
+
+        #bg-canvas { position: fixed; inset: 0; z-index: -1; background: var(--deep-red); }
+
+        .app-shell {
+            width: 100%; max-width: 400px; height: 90vh;
+            position: relative; display: flex; justify-content: center; align-items: center;
+        }
+
+        .page {
+            display: none; width: 90%; position: absolute;
+            background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(20px);
+            border: 2px solid; border-image: var(--royal-gold) 1;
+            padding: 30px; text-align: center;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.8);
+            animation: fadeIn 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            max-height: 85vh; overflow-y: auto;
+        }
+
+        .active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .title { 
+            font-family: 'Cinzel', serif; font-size: 2rem; 
+            background: var(--royal-gold); -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; margin-bottom: 15px; 
+        }
+
+        button { 
+            background: var(--royal-gold); color: #000; border: none; 
+            padding: 14px; font-weight: 700; width: 100%; cursor: pointer;
+            font-family: 'Cinzel', serif; letter-spacing: 1px; margin-top: 15px;
+            transition: 0.3s;
+        }
+        button:hover { filter: brightness(1.2); letter-spacing: 3px; }
+
+        input {
+            width: 100%; padding: 12px; background: rgba(255,255,255,0.05);
+            border: 1px solid #bf953f; color: #fff; text-align: center; margin: 10px 0;
+        }
+
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0; }
+        .cell { 
+            aspect-ratio: 1; border: 1px solid rgba(191,149,63,0.4); 
+            display: flex; align-items: center; justify-content: center; 
+            font-size: 1.5rem; cursor: pointer; background: rgba(255,255,255,0.02);
+        }
+
+        .memory-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 15px; }
+        .mem-img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border: 1px solid gold; border-radius: 4px; }
+
+        #victory {
+            display: none; position: fixed; inset: 0; background: #000;
+            z-index: 9999; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .gold-frame { 
+            padding: 8px; background: var(--royal-gold); border-radius: 4px; 
+            box-shadow: 0 0 40px gold; animation: pop 0.5s forwards;
+        }
+        @keyframes pop { from { transform: scale(0.5); } to { transform: scale(1); } }
+
+        .game-box { height: 180px; border: 1px solid gold; position: relative; overflow: hidden; margin: 15px 0; }
+        .falling-item { position: absolute; cursor: pointer; font-size: 2.2rem; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+<audio id="bgMusic" loop>
+    <source src="nanun.mpeg" type="audio/mpeg">
+</audio>
+<canvas id="bg-canvas"></canvas>
+
+<div id="victory">
+    <div class="title" style="font-size: 1.2rem;">Imperial Achievement</div>
+    <div class="gold-frame"><img id="v-img" src="" style="width:260px; height:360px; object-fit:cover; display:block;"></div>
+    <button onclick="closeVictory()" style="width:200px;">Proceed My Queen</button>
+</div>
+
+<div class="app-shell">
+    <div id="p1" class="page active">
+        <h1 class="title">The Veni Empire</h1>
+        <p style="font-size: 0.9rem; letter-spacing: 1px;">A Decree for Krishnaveni</p>
+        <button onclick="startApp()">Step Into Power</button>
+    </div>
+
+    <div id="p2" class="page">
+        <h1 class="title" style="font-size: 1.5rem;">Authenticity</h1>
+        <input type="text" id="name" placeholder="Name">
+        <input type="text" id="dob" placeholder="Date of Birth ">
+        <button onclick="checkAuth()">Unlock Destiny</button>
+    </div>
+
+    <div id="p3" class="page">
+        <h1 class="title" style="font-size: 1.3rem;">Pattern Lock</h1>
+        <p style="font-size: 0.7rem;">Click 4 corners of the Empire</p>
+        <div class="grid" id="ttt"></div>
+        <button id="b3" style="display:none" onclick="win(0, 4)">Claim Reward</button>
+    </div>
+
+    <div id="p4" class="page">
+        <h1 class="title">Gates Open</h1>
+        <p>Your bloodline is recognized.</p>
+        <button onclick="nav(5)">Puzzle Chamber</button>
+    </div>
+
+    <div id="p5" class="page">
+        <h1 class="title" style="font-size: 1.3rem;">Find the Key</h1>
+        <div class="grid" id="pz"></div>
+        <button id="b5" style="display:none" onclick="win(1, 6)">Claim Reward</button>
+    </div>
+
+    <div id="p6" class="page">
+        <h1 class="title" style="font-size: 1.3rem;">Royal Destiny</h1>
+        <div style="display:flex; justify-content:center; gap:15px; margin:20px 0;">
+            <div class="cell" style="width:80px; height:120px;" onclick="win(2, 7)">?</div>
+            <div class="cell" style="width:80px; height:120px;" onclick="win(2, 7)">?</div>
+        </div>
+    </div>
+
+    <div id="p7" class="page">
+        <div id="score" style="font-size: 4rem; color: gold;">0%</div>
+        <button onclick="startSync()">Sync Spirits</button>
+        <button id="b7" style="display:none" onclick="win(3, 8)">Claim Reward</button>
+    </div>
+
+    <div id="p8" class="page">
+        <h1 class="title" style="font-size: 1.3rem;">Heart Strike</h1>
+        <div class="game-box" onclick="shoot()">
+            <div id="arrow" style="position:absolute; left:10px; top:45%; transition:0.3s; font-size:1.5rem;">🏹</div>
+            <div style="position:absolute; right:15px; top:40%; font-size:2rem;">❤️</div>
+        </div>
+        <button id="b8" style="display:none" onclick="win(4, 9)">Claim Reward</button>
+    </div>
+
+    <div id="p9" class="page">
+        <h1 class="title" style="font-size: 1.3rem;">Spin of Fate</h1>
+        <div id="wheel" style="width:140px; height:140px; border-radius:50%; border:4px solid gold; margin:0 auto; background:conic-gradient(#300, gold, #000, gold); transition:4s cubic-bezier(0,0,0,1);"></div>
+        <button onclick="spin()">Spin</button>
+        <button id="b9" style="display:none" onclick="win(5, 10)">Claim Reward</button>
+    </div>
+
+    <div id="p10" class="page">
+        <h1 class="title" style="font-size: 1.1rem;">Catch Eternity</h1>
+        <div class="game-box" id="hArea"></div>
+        <p>Caught: <span id="cc">0</span>/7</p>
+        <button id="b10" style="display:none" onclick="win(6, 11)">Claim Reward</button>
+    </div>
+
+    <div id="p11" class="page">
+        <h1 class="title" style="font-size: 1.3rem;">The Cipher</h1>
+        <p style="font-size: 0.7rem;">K=11, R=18, I=9... What is V?</p>
+        <input type="number" id="vAns">
+        <button onclick="checkV()">Decode</button>
+        <button id="b11" style="display:none" onclick="win(7, 12)">Claim Reward</button>
+    </div>
+
+    <div id="p12" class="page">
+        <h1 class="title" style="font-size: 1.3rem;">Star Aligner</h1>
+        <p style="font-size: 0.7rem;">Click stars Brightest to Dimmest</p>
+        <div class="grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="cell" id="s1" onclick="star(1)" style="opacity:0.3">✦</div>
+            <div class="cell" id="s3" onclick="star(3)" style="opacity:0.8">✦</div>
+            <div class="cell" id="s2" onclick="star(2)" style="opacity:0.5">✦</div>
+            <div class="cell" id="s4" onclick="star(4)" style="opacity:1">✦</div>
+        </div>
+        <button id="b12" style="display:none" onclick="win(8, 13)">Claim Reward</button>
+        <button onclick="nav(13)">Move to Love</button>
+    </div>
+
+    <div id="p13" class="page">
+        <h1 class="title" style="font-size: 1.3rem;">Royal Touch</h1>
+        <p style="font-size: 0.7rem;"> Love</p>
+        <input type="range" min="0" max="100" value="0" oninput="if(this.value==100)win(9,14)" style="accent-color:gold;">
+    </div>
+
+    <div id="p14" class="page">
+        <h1 class="title" style="font-size: 1.3rem;">The Eternal Oath</h1>
+        <button onclick="win(10, 15)">Infinite Love</button>
+        <button onclick="win(10, 15)">Forever Loyalty</button>
+    </div>
+
+    <div id="p15" class="page">
+        <h1 class="title" style="font-size: 2.2rem;">Happy Valentine's Day</h1>
+        <p style="color: #ff4d6d; font-size: 1.4rem;"> 14th February Is Lover's Day 💋 But I'm Not Interested On This Because, I Love You Everyday, Every Minutes, & Every Seconds..😻😻😻 Forever My Partner ❤️</p>
+        <button onclick="nav(16)">More to Memories</button>
+    </div>
+
+    <div id="p16" class="page">
+        <h1 class="title" style="font-size: 1.5rem;">Our Memories</h1>
+        <div class="memory-grid" id="finalGallery">
+            <img class="mem-img" src="baby.jpeg">
+            <img class="mem-img" src="bday.jpeg">
+            <img class="mem-img" src="maru.jpeg">
+            <img class="mem-img" src="black.jpeg">
+            <img class="mem-img" src="red.jpeg">
+            <img class="mem-img" src="img.jpg">
+        </div>
+        <button onclick="nav(15)">Back</button>
+    </div>
+</div>
+
+<script>
+    /* --- ADD YOUR REWARD PICTURES HERE --- */
+    const images = [
+        "onam.jpeg", // Photo for Pattern Lock
+        "uni.jpeg", // Photo for Key Puzzle
+        "mall.jpeg", // Photo for Destiny Choice
+        "iv.jpeg", // Photo for Spirit Sync
+        "fun.jpeg", // Photo for Heart Strike
+        "beach.jpeg", // Photo for Spin of Fate
+        "enga.jpeg", // Photo for Catch Eternity
+        "val.jpeg", // Photo for Cipher
+        "maru.jpeg", // Photo for Star Aligner
+        "onam.jpeg", // Photo for Royal Touch
+        "baby.jpeg"  // Photo for Eternal Oath
+    ];
+
+    let currentBuffer = 0; let corners = 0; let starArr = []; let hSc = 0;
+
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    let parts = [];
+    class Part {
+        constructor() { this.x = Math.random()*canvas.width; this.y = Math.random()*canvas.height; this.s = Math.random()*1; }
+        draw() { ctx.fillStyle = 'rgba(212,175,55,0.3)'; ctx.beginPath(); ctx.arc(this.x, this.y, this.s, 0, Math.PI*2); ctx.fill(); }
+        upd() { this.y += 0.5; if(this.y > canvas.height) this.y = 0; }
+    }
+    for(let i=0; i<80; i++) parts.push(new Part());
+    function anim() { ctx.clearRect(0,0,canvas.width,canvas.height); parts.forEach(p=>{p.upd(); p.draw();}); requestAnimationFrame(anim); }
+    anim();
+
+    function nav(n) {
+        document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+        document.getElementById('p'+n).classList.add('active');
+        if(n===10) spawnH();
+    }
+
+    function startApp() {
+        let music = document.getElementById('bgMusic');
+        music.play().catch(e => console.log("Music play blocked until interaction."));
+        nav(2);
+    }
+
+    function checkAuth() {
+        if(document.getElementById('name').value.toLowerCase()==='krishnaveni' && document.getElementById('dob').value==='08/06/2005') {
+            initG(); nav(3);
+        }
+    }
+
+    function win(idx, next) {
+        const imgSrc = images[idx];
+        document.getElementById('v-img').src = imgSrc;
+        document.getElementById('victory').style.display = 'flex';
+        currentBuffer = next;
+        
+        // This part moves the reward picture into the memory gallery
+        const memGrid = document.getElementById('finalGallery');
+        if (memGrid) {
+            const exists = Array.from(memGrid.querySelectorAll('img')).some(i => i.getAttribute('src') === imgSrc);
+            if (!exists) {
+                const newImg = document.createElement('img');
+                newImg.className = 'mem-img';
+                newImg.src = imgSrc;
+                memGrid.appendChild(newImg);
+            }
+        }
+    }
+
+    function closeVictory() { document.getElementById('victory').style.display='none'; nav(currentBuffer); }
+
+    function initG() {
+        const t = document.getElementById('ttt'); t.innerHTML='';
+        for(let i=0; i<9; i++) {
+            let d = document.createElement('div'); d.className='cell';
+            d.onclick=()=>{ if(i==0||i==2||i==6||i==8){ corners++; d.innerText='👑'; if(corners===4) document.getElementById('b3').style.display='block'; } };
+            t.appendChild(d);
+        }
+        const p = document.getElementById('pz'); p.innerHTML='';
+        let key = Math.floor(Math.random()*9);
+        for(let i=0; i<9; i++) {
+            let d = document.createElement('div'); d.className='cell'; d.innerText='?';
+            d.onclick=()=>{ if(i===key){ d.innerText='🔑'; document.getElementById('b5').style.display='block'; } };
+            p.appendChild(d);
+        }
+    }
+
+    function startSync() {
+        let i=0; let it = setInterval(()=>{ i++; document.getElementById('score').innerText=i+'%'; if(i==99){ clearInterval(it); document.getElementById('b7').style.display='block'; }}, 40);
+    }
+
+    function shoot() { document.getElementById('arrow').style.left='75%'; setTimeout(()=>document.getElementById('b8').style.display='block', 400); }
+    function spin() { document.getElementById('wheel').style.transform='rotate(1440deg)'; setTimeout(()=>document.getElementById('b9').style.display='block', 3000); }
+    function checkV() { if(document.getElementById('vAns').value=='22') document.getElementById('b11').style.display='block'; }
+    function star(n) { starArr.push(n); if(starArr.length===4) { if(JSON.stringify(starArr)==='[4,3,2,1]') document.getElementById('b12').style.display='block'; else starArr=[]; } }
+
+    function spawnH() {
+        let itv = setInterval(()=>{
+            if(hSc >= 7) { clearInterval(itv); return; }
+            const h = document.createElement('div'); h.className='falling-item'; h.innerText='❤️';
+            h.style.width = '60px'; h.style.height = '60px'; h.style.left = Math.random()*80+'%'; h.style.top = '-60px';
+            document.getElementById('hArea').appendChild(h);
+            let p = -60;
+            let fall = setInterval(()=>{ p+=2; h.style.top=p+'px'; if(p>180){ clearInterval(fall); h.remove(); } }, 30);
+            const onCatch = () => { hSc++; document.getElementById('cc').innerText=hSc; h.remove(); if(hSc>=7) document.getElementById('b10').style.display='block'; };
+            h.onclick = onCatch; h.ontouchstart = onCatch;
+        }, 800);
+    }
+</script>
+</body>
+</html>
